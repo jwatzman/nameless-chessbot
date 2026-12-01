@@ -15,8 +15,27 @@ impl Bitboard {
         self.0 != 0
     }
 
+    pub const fn exactly_one_bit(&self) -> bool {
+        self.0.is_power_of_two()
+    }
+
+    pub fn only_sq(&self) -> square::Square {
+        debug_assert!(self.exactly_one_bit());
+        let idx = self.0.trailing_zeros();
+        debug_assert!(u8::try_from(idx).is_ok());
+        square::Square::new_from_idx(idx as u8)
+    }
+
     pub fn square_iterator(&self) -> BitboardSquareIterator {
         BitboardSquareIterator(self.0)
+    }
+}
+
+impl std::ops::Not for Bitboard {
+    type Output = Bitboard;
+
+    fn not(self) -> Self::Output {
+        Bitboard(!self.0)
     }
 }
 

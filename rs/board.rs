@@ -11,6 +11,9 @@ use crate::square::BySquare;
 use crate::square::Square;
 
 pub struct Board {
+    // TODO: should these fields be factored out into a "pieces" sub-struct, so
+    // that can be directly passed into some movegen functions, instead of the
+    // whole board, for clarity? Might also help some lifecycle issues.
     boards: ByColor<ByPiece<Bitboard>>,
     composite_boards: ByColor<Bitboard>,
     full_composite: Bitboard,
@@ -182,6 +185,18 @@ impl Board {
         }
 
         panic!("Full composite board marks piece but not found in color composites")
+    }
+
+    pub fn board(&self, c: Color, p: Piece) -> Bitboard {
+        self.boards[c][p]
+    }
+
+    pub fn composite_board(&self, c: Color) -> Bitboard {
+        self.composite_boards[c]
+    }
+
+    pub fn full_composite(&self) -> Bitboard {
+        self.full_composite
     }
 
     pub fn make_move(&mut self, m: Move) -> UnmakeMove {
