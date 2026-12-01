@@ -139,7 +139,7 @@ fn attacks_board(start: square::Square, occ: Bitboard, row_off: i8, col_off: i8)
 
         let mask = sq.mask();
         attacks |= mask;
-        if occ & mask != 0 {
+        if (occ & mask).is_nonempty() {
             break;
         }
     }

@@ -45,7 +45,7 @@ mod tests {
     fn smoke() {
         let sq = square::Square::new_from_idx(36);
         let occ = bitboard::Bitboard(0x08001000);
-        assert_eq!(rook_attacks(sq, occ), 0x101010ef10101000);
-        assert_eq!(bishop_attacks(sq, occ), 0x8244280028408000);
+        assert_eq!(rook_attacks(sq, occ).0, 0x101010ef10101000);
+        assert_eq!(bishop_attacks(sq, occ).0, 0x8244280028408000);
     }
 }

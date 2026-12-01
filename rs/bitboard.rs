@@ -7,14 +7,16 @@ use crate::square;
 pub struct Bitboard(pub u64);
 
 impl Bitboard {
+    pub const fn is_empty(&self) -> bool {
+        self.0 == 0
+    }
+
+    pub const fn is_nonempty(&self) -> bool {
+        self.0 != 0
+    }
+
     pub fn square_iterator(&self) -> BitboardSquareIterator {
         BitboardSquareIterator(self.0)
-    }
-}
-
-impl PartialEq<u64> for Bitboard {
-    fn eq(&self, other: &u64) -> bool {
-        self.0 == *other
     }
 }
 
@@ -73,7 +75,7 @@ impl std::fmt::Display for Bitboard {
         for row in (0u8..8u8).rev() {
             for col in 0u8..8u8 {
                 let sq = square::Square::new_from_row_col(row, col);
-                if *self & sq.mask() == 0 {
+                if (*self & sq.mask()).is_empty() {
                     write!(f, ".")?;
                 } else {
                     write!(f, "*")?;

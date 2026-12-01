@@ -17,10 +17,10 @@ mod tests {
     #[test]
     fn smoke_attacks() {
         let sq = Square::new_from_idx(36);
-        assert_eq!(KING_ATTACKS[sq], 0x382838000000);
-        assert_eq!(KNIGHT_ATTACKS[sq], 0x28440044280000);
-        assert_eq!(PAWN_ATTACKS[Color::White][sq], 0x280000000000);
-        assert_eq!(PAWN_ATTACKS[Color::Black][sq], 0x28000000);
+        assert_eq!(KING_ATTACKS[sq].0, 0x382838000000);
+        assert_eq!(KNIGHT_ATTACKS[sq].0, 0x28440044280000);
+        assert_eq!(PAWN_ATTACKS[Color::White][sq].0, 0x280000000000);
+        assert_eq!(PAWN_ATTACKS[Color::Black][sq].0, 0x28000000);
     }
 
     #[test]
@@ -28,7 +28,7 @@ mod tests {
         let src = Square::new_from_row_col(1, 1);
         let dest1 = Square::new_from_row_col(1, 4);
         let dest2 = Square::new_from_row_col(5, 5);
-        assert_eq!(RAYCAST[src][dest1], 0xfe00);
-        assert_eq!(RAYCAST[src][dest2], 0x8040201008040200);
+        assert_eq!(RAYCAST[src][dest1].0, 0xfe00);
+        assert_eq!(RAYCAST[src][dest2].0, 0x8040201008040200);
     }
 }

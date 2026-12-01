@@ -75,9 +75,9 @@ impl Board {
                     let (color, piece) = sigil::parse(c).ok_or("Invalid piece")?;
 
                     let mask = Square::new_from_row_col(row, col).mask();
-                    assert!(boards[color][piece] & mask == 0);
-                    assert!(composite_boards[color] & mask == 0);
-                    assert!(full_composite & mask == 0);
+                    debug_assert!((boards[color][piece] & mask).is_empty());
+                    debug_assert!((composite_boards[color] & mask).is_empty());
+                    debug_assert!((full_composite & mask).is_empty());
                     boards[color][piece] |= mask;
                     composite_boards[color] |= mask;
                     full_composite |= mask;
@@ -165,16 +165,16 @@ impl Board {
 
     fn at(&self, sq: Square) -> Option<(Color, Piece)> {
         let mask = sq.mask();
-        if self.full_composite & mask == 0 {
+        if (self.full_composite & mask).is_empty() {
             return None;
         }
 
         for (color, color_pieces) in self.composite_boards.iter() {
-            if *color_pieces & mask == 0 {
+            if (*color_pieces & mask).is_empty() {
                 continue;
             }
             for (piece, pieces) in self.boards[color].iter() {
-                if *pieces & mask != 0 {
+                if (*pieces & mask).is_nonempty() {
                     return Some((color, piece));
                 }
             }
@@ -254,9 +254,8 @@ impl Board {
             self.composite_boards[Color::White] | self.composite_boards[Color::Black]
         );
 
-        debug_assert_eq!(
-            self.composite_boards[Color::White] & self.composite_boards[Color::Black],
-            0
+        debug_assert!(
+            (self.composite_boards[Color::White] & self.composite_boards[Color::Black]).is_empty(),
         );
 
         u
