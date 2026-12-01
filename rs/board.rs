@@ -4,6 +4,7 @@ use crate::color::ByColor;
 use crate::color::Color;
 use crate::moves::Move;
 use crate::moves::MoveSpecial;
+use crate::moves::attacks;
 use crate::piece::ByPiece;
 use crate::piece::Piece;
 use crate::sigil;
@@ -24,6 +25,11 @@ pub struct Board {
     castle_rights: CastleRights,
     halfmove_count: u8,
 
+    // TODO: having this in here is really obnoxious lifecycle-wise. Is it
+    // actually that expensive, should it be computed on demand? Maybe cached
+    // with OnceCell or similar?
+    expensive: BoardExpensive,
+
     zobrist: u64,
     zobrist_sq: ByColor<ByPiece<BySquare<u64>>>,
     zobrist_castle: [u64; 16],
@@ -31,11 +37,18 @@ pub struct Board {
     zobrist_black: u64,
 }
 
+#[derive(Debug, Clone)]
+struct BoardExpensive {
+    king_attackers: Bitboard,
+    pinned: Bitboard,
+}
+
 pub struct UnmakeMove {
     m: Move,
     enpassant_index: Option<Square>,
     castle_rights: CastleRights,
     halfmove_count: u8,
+    expensive: BoardExpensive,
 }
 
 impl Board {
@@ -107,16 +120,19 @@ impl Board {
         };
 
         let mut castle_rights = CastleRights::empty();
-        for castle_char in fen_fields.next().ok_or("Missing castle rights")?.chars() {
-            let new_right = match castle_char {
-                'K' => CastleRights::W_KS,
-                'k' => CastleRights::B_KS,
-                'Q' => CastleRights::W_QS,
-                'q' => CastleRights::B_QS,
-                _ => return Err("Unknown castle right"),
-            };
+        let castle_rights_str = fen_fields.next().ok_or("Missing castle rights")?;
+        if !castle_rights_str.eq("-") {
+            for castle_char in castle_rights_str.chars() {
+                let new_right = match castle_char {
+                    'K' => CastleRights::W_KS,
+                    'k' => CastleRights::B_KS,
+                    'Q' => CastleRights::W_QS,
+                    'q' => CastleRights::B_QS,
+                    _ => return Err("Unknown castle right"),
+                };
 
-            castle_rights.insert(new_right);
+                castle_rights.insert(new_right);
+            }
         }
 
         let enpassant_index_str = fen_fields.next().ok_or("Missing enpassant target")?;
@@ -150,7 +166,7 @@ impl Board {
         let zobrist_enpassant = std::array::from_fn(|_| rand.next_u64());
         let zobrist_black = rand.next_u64();
 
-        Ok(Board {
+        let mut board = Board {
             boards,
             composite_boards,
             full_composite,
@@ -158,12 +174,20 @@ impl Board {
             enpassant_index,
             castle_rights,
             halfmove_count,
+            expensive: BoardExpensive {
+                king_attackers: Bitboard(0),
+                pinned: Bitboard(0),
+            },
             zobrist,
             zobrist_sq,
             zobrist_castle,
             zobrist_enpassant,
             zobrist_black,
-        })
+        };
+
+        board.update_expensive();
+
+        Ok(board)
     }
 
     fn at(&self, sq: Square) -> Option<(Color, Piece)> {
@@ -199,12 +223,17 @@ impl Board {
         self.full_composite
     }
 
+    pub fn zobrist(&self) -> u64 {
+        self.zobrist
+    }
+
     pub fn make_move(&mut self, m: Move) -> UnmakeMove {
         let u = UnmakeMove {
             m,
             enpassant_index: self.enpassant_index,
             castle_rights: self.castle_rights,
             halfmove_count: self.halfmove_count,
+            expensive: self.expensive.clone(),
         };
 
         let src = m.src();
@@ -261,6 +290,8 @@ impl Board {
         self.make_unmake_common(m);
         self.to_move = !self.to_move;
 
+        self.update_expensive();
+
         debug_assert_eq!(self.boards[Color::White][Piece::King].0.count_ones(), 1);
         debug_assert_eq!(self.boards[Color::Black][Piece::King].0.count_ones(), 1);
 
@@ -293,6 +324,7 @@ impl Board {
         self.zobrist ^= self.zobrist_castle[usize::from(self.castle_rights.bits())];
 
         self.halfmove_count = u.halfmove_count;
+        self.expensive = u.expensive;
     }
 
     // TODO: should this take a const template parameter to skip computing
@@ -351,8 +383,14 @@ impl Board {
         self.zobrist ^= self.zobrist_sq[color][piece][sq];
     }
 
-    pub fn zobrist(&self) -> u64 {
-        self.zobrist
+    fn update_expensive(&mut self) {
+        self.expensive.king_attackers = attacks::attackers(
+            &self,
+            !self.to_move,
+            self.boards[self.to_move][Piece::King].only_sq(),
+            self.full_composite,
+        );
+        self.expensive.pinned = attacks::pinned(&self, self.to_move);
     }
 }
 
@@ -374,5 +412,66 @@ impl std::fmt::Display for Board {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rand_core::SeedableRng;
+
+    use super::*;
+
+    #[test]
+    fn move_from_initial() {
+        let mut rand = rand_xoshiro::Xoshiro256PlusPlus::seed_from_u64(1);
+        let mut b = Board::new(&mut rand);
+
+        assert_eq!(b.boards[Color::White][Piece::Pawn].0, 0xff00);
+        assert_eq!(b.boards[Color::Black][Piece::Pawn].0, 0xff000000000000);
+        assert_eq!(b.enpassant_index, None);
+        assert_eq!(b.halfmove_count, 0);
+        assert_eq!(b.expensive.king_attackers.0, 0);
+        assert_eq!(b.expensive.pinned.0, 0);
+        assert_eq!(b.to_move, Color::White);
+
+        let z = b.zobrist;
+        let src = Square::new_from_row_col(1, 0);
+        let dest = Square::new_from_row_col(3, 0);
+        let m = Move::new(src, dest, Piece::Pawn, None, None, None);
+        let u = b.make_move(m);
+
+        assert_eq!(b.boards[Color::White][Piece::Pawn].0, 0x100fe00);
+        assert_eq!(b.boards[Color::Black][Piece::Pawn].0, 0xff000000000000);
+        assert_eq!(b.enpassant_index, Some(dest));
+        assert_eq!(b.halfmove_count, 0);
+        assert_eq!(b.expensive.king_attackers.0, 0);
+        assert_eq!(b.expensive.pinned.0, 0);
+        assert_eq!(b.to_move, Color::Black);
+        assert_ne!(b.zobrist, z);
+
+        b.unmake_move(u);
+
+        assert_eq!(b.boards[Color::White][Piece::Pawn].0, 0xff00);
+        assert_eq!(b.boards[Color::Black][Piece::Pawn].0, 0xff000000000000);
+        assert_eq!(b.enpassant_index, None);
+        assert_eq!(b.halfmove_count, 0);
+        assert_eq!(b.expensive.king_attackers.0, 0);
+        assert_eq!(b.expensive.pinned.0, 0);
+        assert_eq!(b.to_move, Color::White);
+        assert_eq!(b.zobrist, z);
+    }
+
+    #[test]
+    fn king_attackers() {
+        let mut rand = rand_xoshiro::Xoshiro256PlusPlus::seed_from_u64(1);
+        let b = Board::new_with_fen("8/8/2k5/8/B1Q1K3/8/2R4R/8 b - - 0 1", &mut rand).unwrap();
+        assert_eq!(b.expensive.king_attackers.0, 0x5000000);
+    }
+
+    #[test]
+    fn pinned() {
+        let mut rand = rand_xoshiro::Xoshiro256PlusPlus::seed_from_u64(1);
+        let b = Board::new_with_fen("6r1/1k6/2b5/8/4P3/5NP1/q4PK1/8 w - - 0 1", &mut rand).unwrap();
+        assert_eq!(b.expensive.pinned.0, 0x402000);
     }
 }
