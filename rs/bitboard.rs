@@ -55,6 +55,12 @@ impl std::ops::BitAnd<Bitboard> for Bitboard {
     }
 }
 
+impl std::ops::BitAndAssign<Bitboard> for Bitboard {
+    fn bitand_assign(&mut self, rhs: Bitboard) {
+        self.0 &= rhs.0
+    }
+}
+
 impl std::ops::BitOr<u64> for Bitboard {
     type Output = Bitboard;
 

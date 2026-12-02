@@ -7,17 +7,32 @@ use crate::{
     square::Square,
 };
 
+pub fn attacks_from_board(board: &Board, piece: Piece, color: Color, sq: Square) -> Bitboard {
+    attacks_from_occ(board.full_composite(), piece, color, sq)
+}
+
+pub fn attacks_from_occ(occ: Bitboard, piece: Piece, color: Color, sq: Square) -> Bitboard {
+    match piece {
+        Piece::Pawn => tables::PAWN_ATTACKS[color][sq],
+        Piece::Bishop => magic::bishop_attacks(sq, occ),
+        Piece::Knight => tables::KNIGHT_ATTACKS[sq],
+        Piece::Rook => magic::rook_attacks(sq, occ),
+        Piece::Queen => magic::bishop_attacks(sq, occ) | magic::rook_attacks(sq, occ),
+        Piece::King => tables::KING_ATTACKS[sq],
+    }
+}
+
 pub fn attackers(board: &Board, attacker: Color, sq: Square, occ: Bitboard) -> Bitboard {
     let rook_attacks = magic::rook_attacks(sq, occ);
     let bishop_attacks = magic::bishop_attacks(sq, occ);
 
-    (tables::KNIGHT_ATTACKS[sq] & board.board(attacker, Piece::Knight))
-        | (tables::KING_ATTACKS[sq] & board.board(attacker, Piece::King))
-        | (rook_attacks & board.board(attacker, Piece::Rook))
-        | (rook_attacks & board.board(attacker, Piece::Queen))
-        | (bishop_attacks & board.board(attacker, Piece::Bishop))
-        | (bishop_attacks & board.board(attacker, Piece::Queen))
-        | (tables::PAWN_ATTACKS[!attacker][sq] & board.board(attacker, Piece::Pawn))
+    (tables::KNIGHT_ATTACKS[sq] & board.boards()[attacker][Piece::Knight])
+        | (tables::KING_ATTACKS[sq] & board.boards()[attacker][Piece::King])
+        | (rook_attacks & board.boards()[attacker][Piece::Rook])
+        | (rook_attacks & board.boards()[attacker][Piece::Queen])
+        | (bishop_attacks & board.boards()[attacker][Piece::Bishop])
+        | (bishop_attacks & board.boards()[attacker][Piece::Queen])
+        | (tables::PAWN_ATTACKS[!attacker][sq] & board.boards()[attacker][Piece::Pawn])
 }
 
 pub fn pinned(board: &Board, color: Color) -> Bitboard {
@@ -34,23 +49,23 @@ pub fn pinned(board: &Board, color: Color) -> Bitboard {
     // its pinning attacker must be further along that ray, that means it stays
     // in between the two).
 
-    let king_sq = board.board(color, Piece::King).only_sq();
+    let king_sq = board.boards()[color][Piece::King].only_sq();
     let king_bishop = magic::bishop_attacks(king_sq, Bitboard(0));
     let king_rook = magic::rook_attacks(king_sq, Bitboard(0));
 
-    let bishop_snipers =
-        king_bishop & (board.board(!color, Piece::Bishop) | board.board(!color, Piece::Queen));
+    let bishop_snipers = king_bishop
+        & (board.boards()[!color][Piece::Bishop] | board.boards()[!color][Piece::Queen]);
     let rook_snipers =
-        king_rook & (board.board(!color, Piece::Rook) | board.board(!color, Piece::Queen));
+        king_rook & (board.boards()[!color][Piece::Rook] | board.boards()[!color][Piece::Queen]);
     let snipers = bishop_snipers | rook_snipers;
 
-    let targets = board.full_composite() & !snipers & !board.board(color, Piece::King);
+    let targets = board.full_composite() & !snipers & !board.boards()[color][Piece::King];
 
     let mut pinned = Bitboard(0);
     for sniper_sq in snipers.square_iterator() {
         let between = tables::RAYCAST[king_sq][sniper_sq] & tables::RAYCAST[sniper_sq][king_sq];
         let hits = targets & between;
-        if hits.exactly_one_bit() && (hits & board.composite_board(color)).is_nonempty() {
+        if hits.exactly_one_bit() && (hits & board.composite_boards()[color]).is_nonempty() {
             pinned |= hits;
         }
     }

@@ -190,7 +190,7 @@ impl Board {
         Ok(board)
     }
 
-    fn at(&self, sq: Square) -> Option<(Color, Piece)> {
+    pub fn at(&self, sq: Square) -> Option<(Color, Piece)> {
         let mask = sq.mask();
         if (self.full_composite & mask).is_empty() {
             return None;
@@ -211,16 +211,28 @@ impl Board {
         panic!("Full composite board marks piece but not found in color composites")
     }
 
-    pub fn board(&self, c: Color, p: Piece) -> Bitboard {
-        self.boards[c][p]
+    pub fn boards(&self) -> &ByColor<ByPiece<Bitboard>> {
+        &self.boards
     }
 
-    pub fn composite_board(&self, c: Color) -> Bitboard {
-        self.composite_boards[c]
+    pub fn composite_boards(&self) -> &ByColor<Bitboard> {
+        &self.composite_boards
     }
 
     pub fn full_composite(&self) -> Bitboard {
         self.full_composite
+    }
+
+    pub fn to_move(&self) -> Color {
+        self.to_move
+    }
+
+    pub fn king_attackers(&self) -> Bitboard {
+        self.expensive.king_attackers
+    }
+
+    pub fn pinned(&self) -> Bitboard {
+        self.expensive.pinned
     }
 
     pub fn is_in_check(&self) -> bool {
