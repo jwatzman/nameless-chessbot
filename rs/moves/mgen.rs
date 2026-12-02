@@ -1,8 +1,10 @@
 use crate::{
     bitboard::Bitboard,
     board::Board,
+    color::Color,
     moves::{Move, attacks, list::Movelist, magic, tables},
     piece::Piece,
+    square::Square,
 };
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -130,7 +132,76 @@ fn gen_impl(l: &mut Movelist, b: &Board, mode: Mode) -> () {
 }
 
 fn gen_impl_pawn_push(l: &mut Movelist, b: &Board, non_capture_mask: Bitboard, mode: Mode) {
-    // TODO
+    let to_move = b.to_move();
+    let king_sq = b.boards()[to_move][Piece::King].only_sq();
+
+    for src in b.boards()[to_move][Piece::Pawn].square_iterator() {
+        let src_row = src.row();
+        let is_pinned = (b.pinned() & src.mask()).is_nonempty();
+
+        let one_forward = if to_move == Color::White {
+            Square::new_from_row_col(src_row + 1, src.col())
+        } else {
+            Square::new_from_row_col(src_row - 1, src.col())
+        };
+
+        let one_forward_mask = one_forward.mask();
+        if is_pinned && (tables::RAYCAST[king_sq][one_forward] & one_forward_mask).is_empty() {
+            continue;
+        }
+
+        let one_forward_clear = (b.full_composite() & one_forward_mask).is_empty();
+        let one_forward_unmasked = (non_capture_mask & one_forward_mask).is_nonempty();
+
+        if one_forward_clear && one_forward_unmasked {
+            if (to_move == Color::White && src_row == 6)
+                || (to_move == Color::Black && src_row == 1)
+            {
+                l.push(Move::new(
+                    src,
+                    one_forward,
+                    Piece::Pawn,
+                    None,
+                    Some(Piece::Queen),
+                    None,
+                ));
+
+                if mode != Mode::QSearch {
+                    for promo in [Piece::Rook, Piece::Bishop, Piece::Knight] {
+                        l.push(Move::new(
+                            src,
+                            one_forward,
+                            Piece::Pawn,
+                            None,
+                            Some(promo),
+                            None,
+                        ));
+                    }
+                }
+            } else if mode != Mode::QSearch {
+                l.push(Move::new(src, one_forward, Piece::Pawn, None, None, None))
+            }
+        }
+
+        if one_forward_clear
+            && mode != Mode::QSearch
+            && ((to_move == Color::White && src_row == 1)
+                || (to_move == Color::Black && src_row == 6))
+        {
+            let two_forward = if to_move == Color::White {
+                Square::new_from_row_col(src_row + 2, src.col())
+            } else {
+                Square::new_from_row_col(src_row - 2, src.col())
+            };
+
+            let two_forward_mask = two_forward.mask();
+            let two_forward_clear = (b.full_composite() & two_forward_mask).is_empty();
+            let two_forward_unmasked = (non_capture_mask & two_forward_mask).is_nonempty();
+            if two_forward_clear && two_forward_unmasked {
+                l.push(Move::new(src, two_forward, Piece::Pawn, None, None, None));
+            }
+        }
+    }
 }
 
 fn gen_impl_castle(l: &mut Movelist, b: &Board) {

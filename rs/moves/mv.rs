@@ -145,8 +145,8 @@ impl Move {
 impl std::fmt::Display for Move {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}{}", self.src(), self.dest())?;
-        if let Some(capture) = self.capture() {
-            write!(f, "{}", sigil::unparse(Color::White, capture))?;
+        if let Some(promo) = self.promo() {
+            write!(f, "{}", sigil::unparse(Color::Black, promo))?;
         }
 
         Ok(())
