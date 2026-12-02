@@ -12,7 +12,7 @@ pub fn perft(board: &mut Board, depth: usize) -> usize {
     mgen::all(&mut moves, &board);
 
     let mut nodes = 0usize;
-    for m in moves.into_simple_iter() {
+    for m in moves.unsorted_iter() {
         if !mgen::is_legal(&board, m) {
             continue;
         }

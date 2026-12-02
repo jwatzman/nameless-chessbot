@@ -1,4 +1,4 @@
-use crate::{piece::Piece, square::Square};
+use crate::{color::Color, piece::Piece, sigil, square::Square};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MoveSpecial {
@@ -139,6 +139,17 @@ impl Move {
             2 => Some(MoveSpecial::Castle),
             _ => panic!("Invalid special bits"),
         }
+    }
+}
+
+impl std::fmt::Display for Move {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}{}", self.src(), self.dest())?;
+        if let Some(capture) = self.capture() {
+            write!(f, "{}", sigil::unparse(Color::White, capture))?;
+        }
+
+        Ok(())
     }
 }
 

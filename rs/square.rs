@@ -22,10 +22,10 @@ impl Square {
     pub fn new_from_str(s: &str) -> Option<Self> {
         let mut chars = s.chars();
 
-        let row = u8::try_from(chars.next()?.to_digit(36)?)
+        let col = u8::try_from(chars.next()?.to_ascii_lowercase())
             .ok()?
-            .checked_sub(10)?;
-        let col = u8::try_from(chars.next()?.to_digit(10)?).ok()?;
+            .checked_sub(b'a')?;
+        let row = u8::try_from(chars.next()?).ok()?.checked_sub(b'1')?;
 
         if row >= 8 || col >= 8 || chars.next().is_some() {
             None
@@ -59,6 +59,12 @@ impl Square {
 
     pub const fn mask(&self) -> bitboard::Bitboard {
         bitboard::Bitboard(1u64 << self.0)
+    }
+}
+
+impl std::fmt::Display for Square {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}{}", (b'a' + self.col()) as char, self.row() + 1)
     }
 }
 

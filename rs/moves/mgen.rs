@@ -25,11 +25,13 @@ pub fn qsearch(l: &mut Movelist, b: &Board) -> () {
 /// checks are omitted. This does the final expensive legality checks. (It is
 /// *not* a general legality checker!)
 pub fn is_legal(b: &Board, m: Move) -> bool {
-    todo!()
+    // TODO
+    true
 }
 
 pub fn gives_check(b: &Board, m: Move) -> bool {
-    todo!()
+    // TODO
+    false
 }
 
 fn gen_impl(l: &mut Movelist, b: &Board, mode: Mode) -> () {
@@ -128,11 +130,11 @@ fn gen_impl(l: &mut Movelist, b: &Board, mode: Mode) -> () {
 }
 
 fn gen_impl_pawn_push(l: &mut Movelist, b: &Board, non_capture_mask: Bitboard, mode: Mode) {
-    todo!()
+    // TODO
 }
 
 fn gen_impl_castle(l: &mut Movelist, b: &Board) {
-    todo!()
+    // TODO
 }
 
 fn gen_impl_enpassant(
@@ -141,5 +143,5 @@ fn gen_impl_enpassant(
     in_single_check: bool,
     non_capture_mask: Bitboard,
 ) {
-    todo!()
+    // TODO
 }

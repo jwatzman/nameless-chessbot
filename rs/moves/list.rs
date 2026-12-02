@@ -20,31 +20,12 @@ impl Movelist {
     }
 
     pub fn push(&mut self, m: Move) {
+        debug_assert!(!m.is_null());
         self.moves[self.n] = m;
         self.n += 1;
     }
 
-    pub fn into_simple_iter(self) -> MovelistSimpleIter {
-        MovelistSimpleIter { l: self }
-    }
-}
-
-#[repr(transparent)]
-pub struct MovelistSimpleIter {
-    l: Movelist,
-}
-
-impl Iterator for MovelistSimpleIter {
-    type Item = Move;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if self.l.n == 0 {
-            None
-        } else {
-            self.l.n -= 1;
-            let m = self.l.moves[self.l.n];
-            debug_assert!(!m.is_null());
-            Some(m)
-        }
+    pub fn unsorted_iter(&self) -> impl Iterator<Item = Move> {
+        self.moves[..self.n].iter().copied()
     }
 }

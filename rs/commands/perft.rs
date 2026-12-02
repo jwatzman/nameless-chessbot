@@ -1,7 +1,6 @@
-use rand_core::SeedableRng;
 use std::time::Instant;
 
-use crate::{board::Board, perft};
+use crate::{board::Board, perft, rng};
 
 pub fn perft(args: &mut dyn Iterator<Item = String>) -> () {
     let depth_str = match args.next() {
@@ -20,7 +19,9 @@ pub fn perft(args: &mut dyn Iterator<Item = String>) -> () {
         Ok(n) => n,
     };
 
-    let mut board = Board::new(&mut rand_xoshiro::Xoshiro256PlusPlus::seed_from_u64(1));
+    // TODO: accept a fen.
+
+    let mut board = Board::new(&mut rng::deterministic());
 
     let i = Instant::now();
     let nodes = perft::perft(&mut board, depth);

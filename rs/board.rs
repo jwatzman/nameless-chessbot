@@ -443,6 +443,8 @@ impl std::fmt::Display for Board {
 mod tests {
     use rand_core::SeedableRng;
 
+    use crate::rng;
+
     use super::*;
 
     #[test]
@@ -487,15 +489,21 @@ mod tests {
 
     #[test]
     fn king_attackers() {
-        let mut rand = rand_xoshiro::Xoshiro256PlusPlus::seed_from_u64(1);
-        let b = Board::new_with_fen("8/8/2k5/8/B1Q1K3/8/2R4R/8 b - - 0 1", &mut rand).unwrap();
+        let b = Board::new_with_fen(
+            "8/8/2k5/8/B1Q1K3/8/2R4R/8 b - - 0 1",
+            &mut rng::deterministic(),
+        )
+        .unwrap();
         assert_eq!(b.expensive.king_attackers.0, 0x5000000);
     }
 
     #[test]
     fn pinned() {
-        let mut rand = rand_xoshiro::Xoshiro256PlusPlus::seed_from_u64(1);
-        let b = Board::new_with_fen("6r1/1k6/2b5/8/4P3/5NP1/q4PK1/8 w - - 0 1", &mut rand).unwrap();
+        let b = Board::new_with_fen(
+            "6r1/1k6/2b5/8/4P3/5NP1/q4PK1/8 w - - 0 1",
+            &mut rng::deterministic(),
+        )
+        .unwrap();
         assert_eq!(b.expensive.pinned.0, 0x402000);
     }
 }
