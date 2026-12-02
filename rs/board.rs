@@ -223,6 +223,18 @@ impl Board {
         self.full_composite
     }
 
+    pub fn is_in_check(&self) -> bool {
+        self.expensive.king_attackers.is_nonempty()
+    }
+
+    pub fn is_in_single_check(&self) -> bool {
+        self.expensive.king_attackers.exactly_one_bit()
+    }
+
+    pub fn is_in_double_check(&self) -> bool {
+        self.is_in_check() && !self.is_in_single_check()
+    }
+
     pub fn zobrist(&self) -> u64 {
         self.zobrist
     }

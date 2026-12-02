@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [[bin]]
-name = "nameless-tmp"
+name = "nameless"
 path = "rs/main.rs"
 
 [dependencies]
