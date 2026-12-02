@@ -97,19 +97,49 @@ fn gen_impl(l: &mut Movelist, b: &Board, mode: Mode) -> () {
             }
 
             for dest in captures.square_iterator() {
-                todo!();
+                let capture = Some(b.at(dest).unwrap().1);
+                if piece == Piece::Pawn && (dest.row() == 0 || dest.row() == 7) {
+                    // TODO: should this list of promos be reduced to queen in
+                    // qsearch? The C code doesn't do that, but it looks like an
+                    // oversight.
+                    for promo in [Piece::Queen, Piece::Rook, Piece::Bishop, Piece::Knight] {
+                        l.push(Move::new(src, dest, piece, capture, Some(promo), None));
+                    }
+                } else {
+                    l.push(Move::new(src, dest, piece, capture, None, None));
+                }
             }
 
             for dest in non_captures.square_iterator() {
-                todo!();
+                l.push(Move::new(src, dest, piece, None, None, None));
             }
         }
     }
 
     if !in_double_check {
-        // TODO: pawn push
-        // TODO: castle
-        // TODO: enpassant
-        todo!();
+        gen_impl_pawn_push(l, b, non_capture_mask, mode);
+        if mode != Mode::QSearch {
+            if !in_single_check {
+                gen_impl_castle(l, b);
+            }
+            gen_impl_enpassant(l, b, in_single_check, non_capture_mask);
+        }
     }
+}
+
+fn gen_impl_pawn_push(l: &mut Movelist, b: &Board, non_capture_mask: Bitboard, mode: Mode) {
+    todo!()
+}
+
+fn gen_impl_castle(l: &mut Movelist, b: &Board) {
+    todo!()
+}
+
+fn gen_impl_enpassant(
+    l: &mut Movelist,
+    b: &Board,
+    in_single_check: bool,
+    non_capture_mask: Bitboard,
+) {
+    todo!()
 }
