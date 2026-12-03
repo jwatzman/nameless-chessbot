@@ -456,7 +456,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn move_from_initial() {
+    fn move_from_starting() {
         let mut rand = rand_xoshiro::Xoshiro256PlusPlus::seed_from_u64(1);
         let mut b = Board::new(&mut rand);
 
