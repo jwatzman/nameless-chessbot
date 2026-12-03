@@ -227,6 +227,14 @@ impl Board {
         self.to_move
     }
 
+    pub fn enpassant_index(&self) -> Option<Square> {
+        self.enpassant_index
+    }
+
+    pub fn castle_rights(&self) -> CastleRights {
+        self.castle_rights
+    }
+
     pub fn king_attackers(&self) -> Bitboard {
         self.expensive.king_attackers
     }

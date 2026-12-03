@@ -1,8 +1,9 @@
 use crate::{
     bitboard::Bitboard,
     board::Board,
+    castle::CastleRights,
     color::Color,
-    moves::{Move, attacks, list::Movelist, magic, tables},
+    moves::{Move, MoveSpecial, attacks, list::Movelist, magic, tables},
     piece::Piece,
     square::Square,
 };
@@ -27,13 +28,17 @@ pub fn qsearch(l: &mut Movelist, b: &Board) -> () {
 /// checks are omitted. This does the final expensive legality checks. (It is
 /// *not* a general legality checker!)
 pub fn is_legal(b: &Board, m: Move) -> bool {
-    // TODO
-    true
+    if let Some(MoveSpecial::Castle) = m.special() {
+        todo!()
+    } else if m.piece() == Piece::King {
+        todo!()
+    } else {
+        true
+    }
 }
 
 pub fn gives_check(b: &Board, m: Move) -> bool {
-    // TODO
-    false
+    todo!()
 }
 
 fn gen_impl(l: &mut Movelist, b: &Board, mode: Mode) -> () {
@@ -205,7 +210,78 @@ fn gen_impl_pawn_push(l: &mut Movelist, b: &Board, non_capture_mask: Bitboard, m
 }
 
 fn gen_impl_castle(l: &mut Movelist, b: &Board) {
-    // TODO
+    // This assumes the validity of the castling rights, in particular that
+    // there actually are a rook/king in the right spot, funny things happen if
+    // you, e.g., load a FEN with an invalid set of rights
+    //
+    // Finally, this does not check for castling through check: move_is_legal
+    // tests that. (And it assumes it will not be called in the first place if
+    // the king is already in check.)
+
+    match b.to_move() {
+        Color::White => {
+            if b.castle_rights().contains(CastleRights::W_QS) {
+                let clear = Square::new_from_idx(1).mask()
+                    | Square::new_from_idx(2).mask()
+                    | Square::new_from_idx(3).mask();
+                if (b.full_composite() & clear).is_empty() {
+                    l.push(Move::new(
+                        Square::new_from_idx(4),
+                        Square::new_from_idx(2),
+                        Piece::King,
+                        None,
+                        None,
+                        Some(MoveSpecial::Castle),
+                    ));
+                }
+            }
+
+            if b.castle_rights().contains(CastleRights::W_KS) {
+                let clear = Square::new_from_idx(5).mask() | Square::new_from_idx(6).mask();
+                if (b.full_composite() & clear).is_empty() {
+                    l.push(Move::new(
+                        Square::new_from_idx(4),
+                        Square::new_from_idx(6),
+                        Piece::King,
+                        None,
+                        None,
+                        Some(MoveSpecial::Castle),
+                    ));
+                }
+            }
+        }
+        Color::Black => {
+            if b.castle_rights().contains(CastleRights::B_QS) {
+                let clear = Square::new_from_idx(57).mask()
+                    | Square::new_from_idx(58).mask()
+                    | Square::new_from_idx(59).mask();
+                if (b.full_composite() & clear).is_empty() {
+                    l.push(Move::new(
+                        Square::new_from_idx(60),
+                        Square::new_from_idx(58),
+                        Piece::King,
+                        None,
+                        None,
+                        Some(MoveSpecial::Castle),
+                    ));
+                }
+            }
+
+            if b.castle_rights().contains(CastleRights::B_KS) {
+                let clear = Square::new_from_idx(61).mask() | Square::new_from_idx(62).mask();
+                if (b.full_composite() & clear).is_empty() {
+                    l.push(Move::new(
+                        Square::new_from_idx(60),
+                        Square::new_from_idx(62),
+                        Piece::King,
+                        None,
+                        None,
+                        Some(MoveSpecial::Castle),
+                    ));
+                }
+            }
+        }
+    }
 }
 
 fn gen_impl_enpassant(
@@ -214,5 +290,83 @@ fn gen_impl_enpassant(
     in_single_check: bool,
     non_capture_mask: Bitboard,
 ) {
-    // TODO
+    let ep_sq = match b.enpassant_index() {
+        None => return,
+        Some(sq) => sq,
+    };
+
+    let dest = if b.to_move() == Color::White {
+        Square::new_from_idx(ep_sq.idx() + 8)
+    } else {
+        Square::new_from_idx(ep_sq.idx() - 8)
+    };
+
+    // If we are in check, an enpassant move is invalid unless we either capture
+    // the checking piece or land somewhere to block the check.
+    debug_assert!(!b.is_in_double_check());
+    if in_single_check
+        && (dest.mask() & non_capture_mask).is_empty()
+        && (ep_sq.mask() & b.king_attackers()).is_empty()
+    {
+        return;
+    }
+
+    if let Some(src) = ep_sq.with_row_col_offset(0, -1) {
+        if let Some(m) = gen_impl_enpassant_move(b, ep_sq, src, dest) {
+            l.push(m);
+        }
+    }
+
+    if let Some(src) = ep_sq.with_row_col_offset(0, 1) {
+        if let Some(m) = gen_impl_enpassant_move(b, ep_sq, src, dest) {
+            l.push(m);
+        }
+    }
+}
+
+// TODO: why does this return an Option instead of taking &mut Movelist like all
+// the other functions? Copied from C...
+fn gen_impl_enpassant_move(b: &Board, ep_sq: Square, src: Square, dest: Square) -> Option<Move> {
+    let to_move = b.to_move();
+    if (b.boards()[to_move][Piece::Pawn] & src.mask()).is_empty() {
+        return None;
+    }
+
+    let king_sq = b.boards()[to_move][Piece::King].only_sq();
+
+    // Standard pin check: if we are pinned we need to land along the pinning
+    // ray.
+    if (b.pinned() & src.mask()).is_nonempty()
+        && (tables::RAYCAST[king_sq][src] & dest.mask()).is_empty()
+    {
+        return None;
+    }
+
+    // This is a check like the pin checks, but it's not quite a pin: an
+    // enpassant capture (re)moves both the capturing and captured piece from
+    // the same row, so we need to make sure there isn't a rook or queen behind
+    // them. (Neither is pinned since they are *both* in the way at the same
+    // time, but then removed at the same time exposing the king.)
+    if ep_sq.row() == king_sq.row() {
+        let removed = ep_sq.mask() | src.mask();
+
+        // We don't need to be especially careful checking that the attacks are
+        // on that row -- if we hit a rook/queen in a different direction, we're
+        // in check anyway and this move won't help.
+        let attacks = magic::rook_attacks(king_sq, b.full_composite() & !removed);
+        if (attacks & b.boards()[!to_move][Piece::Rook]).is_nonempty()
+            || (attacks & b.boards()[!to_move][Piece::Queen]).is_nonempty()
+        {
+            return None;
+        }
+    }
+
+    Some(Move::new(
+        src,
+        dest,
+        Piece::Pawn,
+        None,
+        None,
+        Some(MoveSpecial::EnPassant),
+    ))
 }
