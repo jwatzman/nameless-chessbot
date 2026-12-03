@@ -6,12 +6,15 @@ use crate::{
     rng,
 };
 
-pub fn movedebug(_args: &mut dyn Iterator<Item = String>) {
-    // TODO: accept a fen.
+pub fn movedebug(args: &mut dyn Iterator<Item = String>) {
+    let starting_fen = match args.next() {
+        None => Board::STARTING_FEN.to_owned(),
+        Some(s) => s,
+    };
+
+    let mut board = Board::new_with_fen(&starting_fen, &mut rng::deterministic()).unwrap();
 
     let mut stdin_lines = std::io::stdin().lock().lines();
-
-    let mut board = Board::new(&mut rng::deterministic());
     loop {
         println!("{}", &board);
 
@@ -32,16 +35,23 @@ pub fn movedebug(_args: &mut dyn Iterator<Item = String>) {
             _ => return,
         };
 
-        let m = match find_move(&l, &input) {
-            Some(m) => m,
-            None => {
-                println!("Invalid move\n");
-                continue;
+        match input.as_str() {
+            "debug" => {
+                println!("{:?}", board);
+            }
+            _ => {
+                let m = match find_move(&l, &input) {
+                    Some(m) => m,
+                    None => {
+                        println!("Invalid move\n");
+                        continue;
+                    }
+                };
+
+                board.make_move(m);
+                println!();
             }
         };
-
-        board.make_move(m);
-        println!();
     }
 }
 
