@@ -54,7 +54,59 @@ pub fn is_legal(b: &Board, m: Move) -> bool {
 }
 
 pub fn gives_check(b: &Board, m: Move) -> bool {
-    todo!()
+    let to_move = b.to_move();
+    let src = m.src();
+    let dest = m.dest();
+
+    if let Some(MoveSpecial::Castle) = m.special() {
+        let rook_dest = if src.idx() < dest.idx() {
+            Square::new_from_idx(dest.idx() - 1)
+        } else {
+            Square::new_from_idx(dest.idx() + 1)
+        };
+
+        // We can cheat here a good bit: the king can't give check, so we only
+        // need to determine if the rook ends up in a position where it checks
+        // the opposing king. There's some complexity with the masks if the
+        // opposing king is on the same rank as we are. We need to clear our own
+        // king out of the mask so we don't think it's in the way when checking
+        // attacks. We don't need to do anything with our rook -- there are no
+        // positions where we could give check through our king.
+        let adjusted_composite = b.full_composite() & !b.boards()[to_move][Piece::King];
+        let rook_attacks = magic::rook_attacks(rook_dest, adjusted_composite);
+        (rook_attacks & b.boards()[!to_move][Piece::King]).is_nonempty()
+    } else {
+        // Capture or no, there will no longer be a piece where we moved from
+        // and will always be a piece where we move to.
+        let mut adjusted_composite = (b.full_composite() & !src.mask()) | dest.mask();
+
+        if let Some(MoveSpecial::EnPassant) = m.special() {
+            // TODO: is this right? It's copied from C, but looks backwards.
+            let ep_capture = if to_move == Color::White {
+                Square::new_from_idx(dest.idx() - 8)
+            } else {
+                Square::new_from_idx(dest.idx() + 8)
+            };
+            adjusted_composite &= !ep_capture.mask();
+        }
+
+        let p = m.promo().unwrap_or(m.piece());
+        if p != Piece::King {
+            // Do we directly attack the king?
+            let attacks = attacks::attacks_from_occ(adjusted_composite, p, to_move, dest);
+            if (attacks & b.boards()[!to_move][Piece::King]).is_nonempty() {
+                return true;
+            }
+        }
+
+        // Did we allow a discovered check?
+        let king_loc = b.boards()[!to_move][Piece::King].only_sq();
+        let bishop_attacks = magic::bishop_attacks(king_loc, adjusted_composite);
+        let rook_attacks = magic::rook_attacks(king_loc, adjusted_composite);
+        (bishop_attacks & b.boards()[to_move][Piece::Bishop]).is_nonempty()
+            || (rook_attacks & b.boards()[to_move][Piece::Rook]).is_nonempty()
+            || ((bishop_attacks | rook_attacks) & b.boards()[to_move][Piece::Queen]).is_nonempty()
+    }
 }
 
 fn gen_impl(l: &mut Movelist, b: &Board, mode: Mode) -> () {

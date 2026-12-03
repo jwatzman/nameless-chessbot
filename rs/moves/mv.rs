@@ -195,8 +195,8 @@ mod tests {
 
     #[test]
     fn enpassant_roundtrip() {
-        let src = Square::new_from_row_col(2, 1);
-        let dest = Square::new_from_row_col(1, 0);
+        let src = Square::new_from_row_col(3, 1);
+        let dest = Square::new_from_row_col(2, 0);
         let piece = Piece::Pawn;
         let capture = None;
         let promo = None;
