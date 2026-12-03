@@ -1,6 +1,10 @@
 use std::time::Instant;
 
-use crate::{board::Board, perft, rng};
+use crate::{
+    board::Board,
+    moves::{list::Movelist, mgen},
+    perft, rng,
+};
 
 pub fn perft(args: &mut dyn Iterator<Item = String>) -> () {
     let depth_str = match args.next() {
@@ -24,12 +28,35 @@ pub fn perft(args: &mut dyn Iterator<Item = String>) -> () {
         Some(s) => s,
     };
 
+    let trace = match args.next().as_deref() {
+        Some("trace") => true,
+        _ => false,
+    };
+
     let mut board = Board::new_with_fen(&starting_fen, &mut rng::deterministic()).unwrap();
 
-    let i = Instant::now();
-    let nodes = perft::perft(&mut board, depth);
-    let d = i.elapsed();
+    if trace {
+        let mut moves = Movelist::new();
+        mgen::all(&mut moves, &board);
+        for m in moves.unsorted_iter() {
+            if !mgen::is_legal(&board, m) {
+                continue;
+            }
 
-    println!("{} nodes", nodes);
-    println!("{:.2} seconds", d.as_secs_f64());
+            let u = board.make_move(m);
+            println!("{} -> {}", m, board.fen());
+
+            let nodes = perft::perft(&mut board, depth - 1);
+            println!("{} nodes", nodes);
+
+            board.unmake_move(u);
+        }
+    } else {
+        let i = Instant::now();
+        let nodes = perft::perft(&mut board, depth);
+        let d = i.elapsed();
+
+        println!("{} nodes", nodes);
+        println!("{:.2} seconds", d.as_secs_f64());
+    }
 }
