@@ -56,7 +56,7 @@ mod tests {
         };
     }
 
-    perft_test!(starting, "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 6, 119060324);
+    perft_test!(starting, Board::STARTING_FEN, 6, 119060324);
 
     // https://www.chessprogramming.org/Perft_Results
     perft_test!(kiwipete, "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 5, 193690690);

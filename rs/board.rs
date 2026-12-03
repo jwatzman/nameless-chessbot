@@ -52,12 +52,10 @@ pub struct UnmakeMove {
 }
 
 impl Board {
+    pub const STARTING_FEN: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
     pub fn new(rand: &mut dyn rand_core::Rng) -> Self {
-        Self::new_with_fen(
-            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-            rand,
-        )
-        .unwrap()
+        Self::new_with_fen(Self::STARTING_FEN, rand).unwrap()
     }
 
     pub fn new_with_fen(fen: &str, rand: &mut dyn rand_core::Rng) -> Result<Self, &'static str> {

@@ -19,9 +19,12 @@ pub fn perft(args: &mut dyn Iterator<Item = String>) -> () {
         Ok(n) => n,
     };
 
-    // TODO: accept a fen.
+    let starting_fen = match args.next() {
+        None => Board::STARTING_FEN.to_owned(),
+        Some(s) => s,
+    };
 
-    let mut board = Board::new(&mut rng::deterministic());
+    let mut board = Board::new_with_fen(&starting_fen, &mut rng::deterministic()).unwrap();
 
     let i = Instant::now();
     let nodes = perft::perft(&mut board, depth);
