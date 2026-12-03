@@ -29,10 +29,26 @@ pub fn qsearch(l: &mut Movelist, b: &Board) -> () {
 /// *not* a general legality checker!)
 pub fn is_legal(b: &Board, m: Move) -> bool {
     if let Some(MoveSpecial::Castle) = m.special() {
-        todo!()
+        // Do not allow castling through check.
+        let src = m.src();
+        let dest = m.dest();
+        let through = (tables::RAYCAST[src][dest] & tables::RAYCAST[dest][src]) | dest.mask();
+        for through_sq in through.square_iterator() {
+            if attacks::attackers(b, !b.to_move(), through_sq, b.full_composite()).is_nonempty() {
+                return false;
+            }
+        }
+
+        true
     } else if m.piece() == Piece::King {
-        todo!()
+        // Do not allow moving the king into check.
+        // Mask out the king because moving away from a sliding piece does not
+        // get you out of check.
+        let composite = b.full_composite() & !b.boards()[b.to_move()][Piece::King];
+        attacks::attackers(b, !b.to_move(), m.dest(), composite).is_empty()
     } else {
+        // All of the other cases are dealt with when intially generating the
+        // moves.
         true
     }
 }

@@ -46,8 +46,8 @@ impl Move {
         match special {
             None => (),
             Some(MoveSpecial::EnPassant) => {
-                debug_assert!(src.row() == 2 || src.row() == 5);
-                debug_assert!(dest.row() == 1 || dest.row() == 6);
+                debug_assert!(src.row() == 3 || src.row() == 4);
+                debug_assert!(dest.row() == 2 || dest.row() == 5);
                 debug_assert_eq!(piece, Piece::Pawn);
                 debug_assert_eq!(capture, None);
                 debug_assert_eq!(promo, None);
