@@ -69,6 +69,7 @@ impl std::fmt::Display for Square {
 }
 
 #[repr(transparent)]
+#[derive(Debug)]
 pub struct BySquare<T>([T; 64]);
 
 impl<T> BySquare<T> {

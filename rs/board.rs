@@ -11,6 +11,7 @@ use crate::sigil;
 use crate::square::BySquare;
 use crate::square::Square;
 
+#[derive(Debug)]
 pub struct Board {
     // TODO: should these fields be factored out into a "pieces" sub-struct, so
     // that can be directly passed into some movegen functions, instead of the

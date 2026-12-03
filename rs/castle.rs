@@ -3,7 +3,7 @@ use bitflags::bitflags;
 use crate::color::Color;
 
 bitflags! {
-  #[derive(Clone, Copy, Eq, PartialEq)]
+  #[derive(Clone, Copy, Debug, Eq, PartialEq)]
   pub struct CastleRights: u8 {
     const W_KS = 0b0001;
     const B_KS = 0b0010;

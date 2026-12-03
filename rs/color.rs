@@ -21,7 +21,7 @@ impl std::ops::Not for Color {
 const ALL_COLORS: [Color; MAX_COLOR] = [Color::White, Color::Black];
 
 #[repr(transparent)]
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct ByColor<T>([T; MAX_COLOR]);
 
 impl<T> ByColor<T> {

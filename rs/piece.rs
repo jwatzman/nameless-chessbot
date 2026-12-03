@@ -30,7 +30,7 @@ impl TryFrom<u8> for Piece {
 }
 
 #[repr(transparent)]
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct ByPiece<T>([T; MAX_PIECE]);
 
 impl<T> ByPiece<T> {

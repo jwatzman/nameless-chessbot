@@ -90,7 +90,7 @@ mod tests {
     perft_test!(pej23, "8/8/2k5/5q2/5n2/8/5K2/8 b - - 0 1", 4, 23527);
 
     // https://github.com/peterellisjones/rust_move_gen/blob/master/src/gen/mod.rs
-    perft_test!(rmg1, "5k2/8/8/q7/8/2Q5/8/4K3 w - -", 1, 8);
+    perft_test!(rmg1, "5k2/8/8/q7/8/2Q5/8/4K3 w - - 0 1", 1, 8);
     perft_test!(rmg2, "5k2/5pb1/5Q1B/8/8/8/8/4K3 b - - 1 1", 1, 3);
     perft_test!(rmg3, "4k3/8/5r2/8/8/8/4PPpP/5K2 w - - 0 1", 1, 3);
     perft_test!(rmg4, "4k3/3pq3/4Q3/1B2N3/1p2P3/2N5/PPPB1PP1/R3K2R b KQ - 0 1", 1, 5);
