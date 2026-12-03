@@ -55,6 +55,7 @@ pub struct UnmakeMove {
 impl Board {
     pub const STARTING_FEN: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
+    #[cfg(test)] // Only used in tests at the moment.
     pub fn new(rand: &mut dyn rand_core::Rng) -> Self {
         Self::new_with_fen(Self::STARTING_FEN, rand).unwrap()
     }

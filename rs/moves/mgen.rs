@@ -19,6 +19,7 @@ pub fn all(l: &mut Movelist, b: &Board) -> () {
     gen_impl(l, b, Mode::All);
 }
 
+#[expect(dead_code)] // For search, later.
 pub fn qsearch(l: &mut Movelist, b: &Board) -> () {
     // TODO: cleaner API for this to return an owned Movelist?
     gen_impl(l, b, Mode::QSearch);
@@ -81,7 +82,6 @@ pub fn gives_check(b: &Board, m: Move) -> bool {
         let mut adjusted_composite = (b.full_composite() & !src.mask()) | dest.mask();
 
         if let Some(MoveSpecial::EnPassant) = m.special() {
-            // TODO: is this right? It's copied from C, but looks backwards.
             let ep_capture = if to_move == Color::White {
                 Square::new_from_idx(dest.idx() - 8)
             } else {
