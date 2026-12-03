@@ -219,7 +219,7 @@ fn gen_impl_pawn_push(l: &mut Movelist, b: &Board, non_capture_mask: Bitboard, m
         };
 
         let one_forward_mask = one_forward.mask();
-        if is_pinned && (tables::RAYCAST[king_sq][one_forward] & one_forward_mask).is_empty() {
+        if is_pinned && (tables::RAYCAST[king_sq][src] & one_forward_mask).is_empty() {
             continue;
         }
 
