@@ -189,6 +189,84 @@ impl Board {
         Ok(board)
     }
 
+    pub fn fen(&self) -> String {
+        let mut fen = String::new();
+
+        for row in (0u8..8).rev() {
+            let mut empty = 0u8;
+            for col in 0u8..8 {
+                let sq = Square::new_from_row_col(row, col);
+                match self.at(sq) {
+                    None => empty += 1,
+                    Some((c, p)) => {
+                        if empty > 0 {
+                            fen.push(char::from(b'0' + empty));
+                            empty = 0;
+                        }
+                        let c = sigil::unparse(c, p);
+                        fen.push(c);
+                    }
+                }
+            }
+
+            if empty > 0 {
+                fen.push(char::from(b'0' + empty));
+            }
+
+            if row > 0 {
+                fen.push('/');
+            }
+        }
+
+        fen.push(' ');
+        fen.push(match self.to_move {
+            Color::White => 'w',
+            Color::Black => 'b',
+        });
+        fen.push(' ');
+
+        if self.castle_rights.is_empty() {
+            fen.push('-');
+        } else {
+            if self.castle_rights.contains(CastleRights::W_KS) {
+                fen.push('K');
+            }
+            if self.castle_rights.contains(CastleRights::W_QS) {
+                fen.push('Q');
+            }
+            if self.castle_rights.contains(CastleRights::B_KS) {
+                fen.push('k');
+            }
+            if self.castle_rights.contains(CastleRights::B_QS) {
+                fen.push('q');
+            }
+        }
+
+        fen.push(' ');
+
+        match self.enpassant_index {
+            None => fen.push('-'),
+            Some(ep_sq) => {
+                let passed_over_sq = match ep_sq.row() {
+                    3 => Square::new_from_row_col(2, ep_sq.col()),
+                    4 => Square::new_from_row_col(4, ep_sq.col()),
+                    _ => panic!("Invalid ep_sq"),
+                };
+                fen += &passed_over_sq.to_string();
+            }
+        }
+
+        fen.push(' ');
+        fen += &self.halfmove_count.to_string();
+        fen.push(' ');
+
+        // XXX we don't track the fullmove count, I don't think it matters for
+        // anything we use these FENs for?
+        fen.push('1');
+
+        fen
+    }
+
     pub fn at(&self, sq: Square) -> Option<(Color, Piece)> {
         let mask = sq.mask();
         if (self.full_composite & mask).is_empty() {
@@ -448,16 +526,13 @@ impl std::fmt::Display for Board {
 
 #[cfg(test)]
 mod tests {
-    use rand_core::SeedableRng;
-
     use crate::rng;
 
     use super::*;
 
     #[test]
     fn move_from_starting() {
-        let mut rand = rand_xoshiro::Xoshiro256PlusPlus::seed_from_u64(1);
-        let mut b = Board::new(&mut rand);
+        let mut b = Board::new(&mut rng::deterministic());
 
         assert_eq!(b.boards[Color::White][Piece::Pawn].0, 0xff00);
         assert_eq!(b.boards[Color::Black][Piece::Pawn].0, 0xff000000000000);
@@ -512,5 +587,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(b.expensive.pinned.0, 0x402000);
+    }
+
+    #[test]
+    fn fen() {
+        let b1 = Board::new(&mut rng::deterministic());
+        assert_eq!(b1.fen(), Board::STARTING_FEN);
+
+        let f2 = "8/8/1k6/2b5/2pP4/8/5K2/8 b - d3 0 1";
+        let b2 = Board::new_with_fen(f2, &mut rng::deterministic()).unwrap();
+        assert_eq!(b2.fen(), f2);
     }
 }
